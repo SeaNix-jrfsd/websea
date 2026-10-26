@@ -2,7 +2,7 @@
     "name": "WEBSEA",
     "short_name": "WEBSEA",
     "description": "A quiet companion. Two thoughts a day — one to ground you, one to reflect on.",
-    "start_url": "/",
+    "start_url": "/home",
     "scope": "/",
     "display": "standalone",
     "orientation": "portrait",

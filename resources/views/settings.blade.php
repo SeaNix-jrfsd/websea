@@ -20,25 +20,34 @@ function b64(s){
   const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
+
 async function check(){
   if(!('Notification' in window) || !('serviceWorker' in navigator)){ say('This browser does not support notifications.'); return; }
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if(!standalone){ say('For daily thoughts, open WEBSEA from your Home Screen.'); return; }
-  if(Notification.permission === 'denied'){ say('Notifications are blocked. Enable them in iOS Settings → WEBSEA.'); return; }
-  if(Notification.permission === 'granted'){
+  if(window.Notification.permission === 'denied'){ say('Notifications are blocked. Enable them in iOS Settings → WEBSEA.'); return; }
+  if(window.Notification.permission === 'granted'){
     const reg = await navigator.serviceWorker.ready;
     if(await reg.pushManager.getSubscription()){ say('Daily thoughts are on.'); return; }
     btn.textContent = 'Subscribe to daily thoughts';
   }
   btn.hidden = false;
 }
+
 async function subscribe(){
   try{
     btn.textContent = 'Enabling…'; btn.disabled = true;
-    if(await Notification.requestPermission() !== 'granted'){
+
+    // 1. Ask for permission FIRST
+    const permission = await window.Notification.requestPermission();
+    if(permission !== 'granted'){
       say('Permission not granted.'); btn.textContent = 'Enable daily thoughts'; btn.disabled = false; return;
     }
+
+    // 2. Wait for Service Worker to be ready
     const reg = await navigator.serviceWorker.ready;
+
+    // 3. Subscribe
     const sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(vapid)});
     const enc = k => btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey(k))));
     const res = await fetch('/push/subscribe', {
@@ -53,6 +62,7 @@ async function subscribe(){
     btn.textContent = 'Enable daily thoughts'; btn.disabled = false;
   }
 }
+
 btn.addEventListener('click', subscribe);
 window.addEventListener('load', check);
 </script>

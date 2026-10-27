@@ -1,9 +1,9 @@
 // WEBSEA Service Worker
-// Version 1.0 — Phase 3 (PWA shell only, no push yet)
+// Version 2 — push notifications open the URL sent in the payload
 
-const CACHE_NAME = 'websea-v1';
+const CACHE_NAME = 'websea-v3';
 const PRECACHE_URLS = [
-    '/',
+    '/home',
     '/manifest.json',
     '/brand/websea-logo.jpg',
 ];
@@ -48,16 +48,23 @@ self.addEventListener('fetch', (event) => {
     );
 });
 
-// Push event — placeholder, real push logic comes in Phase 4
+// Push event — show the notification and remember where it should open
 self.addEventListener('push', (event) => {
     if (!event.data) return;
 
-    const data = event.data.json();
+    let data = {};
+    try {
+        data = event.data.json();
+    } catch (e) {
+        data = { body: event.data.text() };
+    }
+
     const options = {
         body: data.body || '',
         icon: '/brand/websea-logo.jpg',
         badge: '/brand/websea-logo.jpg',
-        tag: 'websea-thought',
+        tag: data.tag || 'websea-thought',
+        data: { url: data.url || '/home' },
     };
 
     event.waitUntil(
@@ -65,15 +72,28 @@ self.addEventListener('push', (event) => {
     );
 });
 
-// Notification click — open the app
+// Notification click — open the notification's URL, falling back to /home
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    event.waitUntil(
-        clients.matchAll({ type: 'window' }).then((clientList) => {
-            if (clientList.length > 0) {
-                return clientList[0].focus();
+
+    const requested = (event.notification.data && event.notification.data.url) || '/home';
+    const target = new URL(requested, self.location.origin).href;
+
+    event.waitUntil((async () => {
+        const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+        for (const client of windows) {
+            try {
+                const navigated = 'navigate' in client ? await client.navigate(target) : client;
+                await (navigated || client).focus();
+                return;
+            } catch (e) {
+                // Try the next window, then fall back to opening a new one.
             }
-            return clients.openWindow('/');
-        })
-    );
+        }
+
+        if (clients.openWindow) {
+            await clients.openWindow(target);
+        }
+    })());
 });

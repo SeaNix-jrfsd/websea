@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WEBSEA">
 <meta name="vapid-public-key" content="{{ config('services.vapid.public_key') }}">
+<meta name="vapid-public-key" content="{{ config('services.vapid.public_key') }}">
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'WEBSEA')</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/brand/websea-logo.jpg">

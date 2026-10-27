@@ -8,9 +8,11 @@ use App\Models\Quote;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use App\Http\Controllers\AdminArticleController;
+use App\Http\Middleware\EnsureAdmin;
 
 // Public front door: the landing page.
-Route::get('/', fn () => response()->file(public_path('landing.html')))->name('landing');
+Route::get('/', fn() => response()->file(public_path('landing.html')))->name('landing');
 
 Route::post('/early-access', [EarlyAccessController::class, 'store'])
     ->withoutMiddleware([ValidateCsrfToken::class])
@@ -20,7 +22,7 @@ Route::post('/early-access', [EarlyAccessController::class, 'store'])
 // The app.
 Route::get('/home', function () {
     $quotes = Quote::query()
-        ->when(Schema::hasColumn('quotes', 'is_active'), fn ($q) => $q->where('is_active', true))
+        ->when(Schema::hasColumn('quotes', 'is_active'), fn($q) => $q->where('is_active', true))
         ->orderBy('id')
         ->get();
 
@@ -43,3 +45,16 @@ Route::view('/settings', 'settings')->name('settings');
 
 Route::post('/push/subscribe', [PushSubscriptionController::class, 'store'])->name('push.subscribe');
 Route::post('/push/unsubscribe', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+
+
+// --- Add this block at the bottom of routes/web.php ---
+Route::get('/admin', [AdminArticleController::class, 'loginForm'])->name('admin.login');
+Route::post('/admin/login', [AdminArticleController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('admin.login.submit');
+
+Route::middleware(EnsureAdmin::class)->group(function () {
+    Route::post('/admin/logout', [AdminArticleController::class, 'logout'])->name('admin.logout');
+    Route::get('/admin/articles/new', [AdminArticleController::class, 'create'])->name('admin.new');
+    Route::post('/admin/articles', [AdminArticleController::class, 'store'])->name('admin.store');
+});

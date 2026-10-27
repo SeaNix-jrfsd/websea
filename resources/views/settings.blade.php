@@ -52,7 +52,7 @@ async function subscribe(){
     const enc = k => btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey(k))));
     const res = await fetch('/push/subscribe', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json'},
       body: JSON.stringify({endpoint: sub.endpoint, keys: {p256dh: enc('p256dh'), auth: enc('auth')}, contentEncoding: 'aes128gcm', deviceLabel: 'iPhone'})
     });
     if(!res.ok) throw new Error('Server rejected subscription: ' + res.status);

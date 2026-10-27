@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use App\Http\Controllers\AdminArticleController;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Controllers\DiagnosticsController;
+
 
 // Public front door: the landing page.
 Route::get('/', fn() => response()->file(public_path('landing.html')))->name('landing');
@@ -58,3 +60,9 @@ Route::middleware(EnsureAdmin::class)->group(function () {
     Route::get('/admin/articles/new', [AdminArticleController::class, 'create'])->name('admin.new');
     Route::post('/admin/articles', [AdminArticleController::class, 'store'])->name('admin.store');
 });
+
+Route::view('/diagnostics', 'diagnostics')->name('diagnostics');
+Route::post('/diagnostics/status', [DiagnosticsController::class, 'status'])
+    ->middleware('throttle:30,1')->name('diagnostics.status');
+Route::post('/diagnostics/test', [DiagnosticsController::class, 'test'])
+    ->middleware('throttle:6,1')->name('diagnostics.test');

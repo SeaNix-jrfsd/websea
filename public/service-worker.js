@@ -1,54 +1,24 @@
 // WEBSEA Service Worker
-// Version 2 — push notifications open the URL sent in the payload
+// Version 4 — validated registration + push handling
 
-const CACHE_NAME = 'websea-v3';
-const PRECACHE_URLS = [
-    '/home',
-    '/manifest.json',
-    '/brand/websea-logo.jpg',
-];
+const CACHE_NAME = 'websea-v4';
 
-// Install event — cache core assets
 self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(PRECACHE_URLS))
-            .then(() => self.skipWaiting())
-    );
+    // Skip waiting so the new worker activates immediately
+    self.skipWaiting();
 });
 
-// Activate event — clean old caches
 self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys().then((names) => {
-            return Promise.all(
-                names.filter((name) => name !== CACHE_NAME)
-                     .map((name) => caches.delete(name))
-            );
-        }).then(() => self.clients.claim())
-    );
+    // Take control of all open pages immediately
+    event.waitUntil(self.clients.claim());
 });
 
-// Fetch event — network first, cache fallback
+// Let the browser handle fetch normally (no custom caching for now)
 self.addEventListener('fetch', (event) => {
-    if (event.request.method !== 'GET') return;
-
-    event.respondWith(
-        fetch(event.request)
-            .then((response) => {
-                if (response.ok && event.request.url.startsWith(self.location.origin)) {
-                    const clone = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(event.request, clone);
-                    });
-                }
-                return response;
-            })
-            .catch(() => caches.match(event.request))
-    );
+    // Intentionally empty. Let the browser fetch resources normally.
 });
 
-// Push event — show the notification and remember where it should open
+// Push event
 self.addEventListener('push', (event) => {
     if (!event.data) return;
 
@@ -72,7 +42,7 @@ self.addEventListener('push', (event) => {
     );
 });
 
-// Notification click — open the notification's URL, falling back to /home
+// Notification click
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
 
@@ -87,9 +57,7 @@ self.addEventListener('notificationclick', (event) => {
                 const navigated = 'navigate' in client ? await client.navigate(target) : client;
                 await (navigated || client).focus();
                 return;
-            } catch (e) {
-                // Try the next window, then fall back to opening a new one.
-            }
+            } catch (e) {}
         }
 
         if (clients.openWindow) {

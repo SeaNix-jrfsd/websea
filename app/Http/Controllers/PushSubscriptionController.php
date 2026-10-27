@@ -23,7 +23,7 @@ class PushSubscriptionController extends Controller
 
         $subscription = PushSubscription::updateOrCreate(
             [
-                'user_id' => 1,
+                'user_id' => auth()->id(),
                 'endpoint' => $validated['endpoint'],
             ],
             [

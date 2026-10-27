@@ -3,15 +3,15 @@
 use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\MagazineController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\AdminArticleController;
+use App\Http\Controllers\DiagnosticsController;
+use App\Http\Controllers\AuthController;
+use App\Http\Middleware\EnsureAdmin;
 use App\Models\Article;
 use App\Models\Quote;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use App\Http\Controllers\AdminArticleController;
-use App\Http\Middleware\EnsureAdmin;
-use App\Http\Controllers\DiagnosticsController;
-
 
 // Public front door: the landing page.
 Route::get('/', fn() => response()->file(public_path('landing.html')))->name('landing');
@@ -21,35 +21,46 @@ Route::post('/early-access', [EarlyAccessController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('early-access.store');
 
-// The app.
-Route::get('/home', function () {
-    $quotes = Quote::query()
-        ->when(Schema::hasColumn('quotes', 'is_active'), fn($q) => $q->where('is_active', true))
-        ->orderBy('id')
-        ->get();
+// Auth routes
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('login.submit');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])
+    ->name('register.submit');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    $quote = $quotes->isNotEmpty()
-        ? $quotes[(int) now('Africa/Lagos')->format('z') % $quotes->count()]
-        : null;
+// The app (requires login).
+Route::middleware('auth')->group(function () {
 
-    $author = $quote?->author;
-    $attribution = (! $author || $author === 'WEBSEA') ? 'WEBSEA Original' : $author;
+    Route::get('/home', function () {
+        $quotes = Quote::query()
+            ->when(Schema::hasColumn('quotes', 'is_active'), fn($q) => $q->where('is_active', true))
+            ->orderBy('id')
+            ->get();
 
-    $latest = Article::published()->orderByDesc('published_at')->take(3)->get();
+        $quote = $quotes->isNotEmpty()
+            ? $quotes[(int) now('Africa/Lagos')->format('z') % $quotes->count()]
+            : null;
 
-    return view('home', compact('quote', 'attribution', 'latest'));
-})->name('home');
+        $author = $quote?->author;
+        $attribution = (! $author || $author === 'WEBSEA') ? 'WEBSEA Original' : $author;
 
-Route::get('/magazine', [MagazineController::class, 'index'])->name('magazine');
-Route::get('/magazine/{slug}', [MagazineController::class, 'show'])->name('magazine.show');
+        $latest = Article::published()->orderByDesc('published_at')->take(3)->get();
 
-Route::view('/settings', 'settings')->name('settings');
+        return view('home', compact('quote', 'attribution', 'latest'));
+    })->name('home');
 
-Route::post('/push/subscribe', [PushSubscriptionController::class, 'store'])->name('push.subscribe');
-Route::post('/push/unsubscribe', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+    Route::get('/magazine', [MagazineController::class, 'index'])->name('magazine');
+    Route::get('/magazine/{slug}', [MagazineController::class, 'show'])->name('magazine.show');
+    Route::view('/settings', 'settings')->name('settings');
 
+    Route::post('/push/subscribe', [PushSubscriptionController::class, 'store'])->name('push.subscribe');
+    Route::post('/push/unsubscribe', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+});
 
-// --- Add this block at the bottom of routes/web.php ---
+// Admin routes
 Route::get('/admin', [AdminArticleController::class, 'loginForm'])->name('admin.login');
 Route::post('/admin/login', [AdminArticleController::class, 'login'])
     ->middleware('throttle:5,1')
@@ -61,6 +72,7 @@ Route::middleware(EnsureAdmin::class)->group(function () {
     Route::post('/admin/articles', [AdminArticleController::class, 'store'])->name('admin.store');
 });
 
+// Diagnostics
 Route::view('/diagnostics', 'diagnostics')->name('diagnostics');
 Route::post('/diagnostics/status', [DiagnosticsController::class, 'status'])
     ->middleware('throttle:30,1')->name('diagnostics.status');

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
@@ -14,7 +15,8 @@ class Task extends Model
         'description',
         'due_at',
         'reminder_at',
-        'status'
+        'status',
+        'recurrence'
     ];
 
     protected $casts = [
@@ -30,5 +32,10 @@ class Task extends Model
     public function goal(): BelongsTo
     {
         return $this->belongsTo(Goal::class);
+    }
+
+    public function completions(): HasMany
+    {
+        return $this->hasMany(TaskCompletion::class);
     }
 }

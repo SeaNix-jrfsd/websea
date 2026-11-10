@@ -1,6 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Settings · WEBSEA')
 @section('content')
+<style>
+.settings-account{margin-top:30px;padding:18px;border:1px solid var(--mist);border-radius:16px;background:#fff}
+.settings-account h2{color:var(--deep);font-size:17px}
+.settings-account p{margin:6px 0 15px;color:var(--mute);font-size:13px;line-height:1.5}
+.settings-account form{margin:0}
+.settings-signout{min-height:42px;padding:10px 15px;border:1px solid #e6c6c2;border-radius:10px;background:#fff;color:#9b3f36;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.settings-signout:hover{background:#fff7f6}
+</style>
 <h1 class="page">Settings</h1>
 <p class="sub">Daily thoughts arrive each morning and evening.</p>
 
@@ -8,6 +16,15 @@
 <p id="notify-status" class="note" hidden></p>
 <p class="note">Choosing your own times and topics is planned, not available yet.</p>
 <p class="note"><a href="{{ route('diagnostics') }}" style="color:var(--blue)">Notification diagnostics</a></p>
+
+<section class="settings-account" aria-labelledby="account-heading">
+    <h2 id="account-heading">Account</h2>
+    <p>Sign out of your WEBSEA account on this device.</p>
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit" class="settings-signout">Sign out</button>
+    </form>
+</section>
 @endsection
 @push('scripts')
 <script>

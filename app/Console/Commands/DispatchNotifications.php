@@ -23,9 +23,13 @@ class DispatchNotifications extends Command
         $this->info("Checking " . $users->count() . " user(s)…");
 
         foreach ($users as $user) {
+            // Existing quote logic
             foreach (['morning', 'evening'] as $slot) {
                 $this->processSlot($user, $slot, $selector, $pushService);
             }
+
+            // Task reminder logic
+            $this->processTasks($user, $pushService);
         }
 
         return self::SUCCESS;
@@ -104,6 +108,48 @@ class DispatchNotifications extends Command
             $this->info("✅ Sent to user {$user->id} ({$slot}): {$quote->body}");
         } else {
             $this->error("❌ Failed for user {$user->id} ({$slot})");
+        }
+    }
+
+    protected function processTasks(User $user, PushService $pushService): void
+    {
+        $timezone = $user->timezone ?: 'Africa/Lagos';
+        $userNow = now()->setTimezone($timezone);
+
+        // Find tasks that need a reminder right now
+        $tasks = $user->tasks()
+            ->where('status', 'pending')
+            ->whereNotNull('reminder_at')
+            ->where(function ($query) use ($userNow) {
+                // 1. One-time tasks: exact date and time matches
+                $query->where(function ($q) use ($userNow) {
+                    $q->whereNull('recurrence')
+                        ->where('reminder_at', '<=', $userNow)
+                        ->where('reminder_at', '>=', $userNow->copy()->startOfMinute());
+                })
+                    // 2. Daily tasks: time of day matches (ignore the date)
+                    ->orWhere(function ($q) use ($userNow) {
+                        $q->where('recurrence', 'daily')
+                            ->whereTime('reminder_at', $userNow->format('H:i'));
+                    });
+            })
+            ->get();
+
+        foreach ($tasks as $task) {
+            $payload = [
+                'title' => 'Task Reminder',
+                'body' => "{$task->title} is due soon.",
+            ];
+
+            $pushService->sendToUser($user->id, $payload);
+
+            // If it's a one-time task, clear the reminder so it doesn't fire again.
+            // If it's daily, we DO NOT clear it, so it fires tomorrow.
+            if ($task->recurrence !== 'daily') {
+                $task->update(['reminder_at' => null]);
+            }
+
+            $this->info("✅ Task reminder sent to user {$user->id}: {$task->title}");
         }
     }
 }

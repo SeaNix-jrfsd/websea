@@ -27,6 +27,14 @@
     </div>
 
     <div style="margin-bottom: 16px;">
+        <label class="sub" for="recurrence">Repeat</label>
+        <select class="field" id="recurrence" name="recurrence" style="width: 100%; padding: 12px; border: 1px solid var(--mist); border-radius: 8px;">
+            <option value="">One-time only</option>
+            <option value="daily">Every Day</option>
+        </select>
+    </div>
+
+    <div style="margin-bottom: 16px;">
         <label class="sub" for="due_at">Deadline</label>
         <input class="field" id="due_at" name="due_at" type="datetime-local" required style="width: 100%; padding: 12px; border: 1px solid var(--mist); border-radius: 8px;">
         @error('due_at')<p class="err">{{ $message }}</p>@enderror

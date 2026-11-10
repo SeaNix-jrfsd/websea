@@ -14,22 +14,19 @@ class TaskController extends Controller
         $user = Auth::user();
         $tasks = $user->tasks()->orderBy('due_at')->get();
 
-        // --- Build the Calendar Data ---
         $currentMonth = now()->month;
         $currentYear = now()->year;
-
         $daysInMonth = now()->daysInMonth;
         $calendar = [];
 
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $date = now()->setDay($day)->startOfDay();
 
-            // Find tasks due on this specific day
             $dayTasks = $tasks->filter(function ($task) use ($date) {
                 return $task->due_at && $task->due_at->isSameDay($date);
             });
 
-            $status = 'green'; // Free day
+            $status = 'green';
 
             if ($dayTasks->isNotEmpty()) {
                 $hasOverdue = $dayTasks->contains(function ($task) {
@@ -58,6 +55,7 @@ class TaskController extends Controller
             'goal_id' => 'nullable|exists:goals,id',
             'due_at' => 'required|date',
             'reminder_at' => 'nullable|date',
+            'recurrence' => 'nullable|string|in:daily,weekly,monthly',
         ]);
 
         Auth::user()->tasks()->create([
@@ -65,9 +63,28 @@ class TaskController extends Controller
             'title' => $validated['title'],
             'due_at' => $validated['due_at'],
             'reminder_at' => $validated['reminder_at'] ?? null,
+            'recurrence' => $validated['recurrence'] ?? null,
             'status' => 'pending',
         ]);
 
         return redirect()->route('tasks.index')->with('success', 'Task created successfully.');
+    }
+
+    public function complete(Task $task)
+    {
+        if ($task->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $task->completions()->create([
+            'user_id' => Auth::id(),
+            'completed_on' => now()->toDateString(),
+        ]);
+
+        if ($task->recurrence !== 'daily') {
+            $task->update(['status' => 'completed']);
+        }
+
+        return redirect()->route('tasks.index')->with('success', 'Task marked as done!');
     }
 }

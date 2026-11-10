@@ -6,6 +6,7 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\AdminArticleController;
 use App\Http\Controllers\DiagnosticsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TaskController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Models\Article;
 use App\Models\Quote;
@@ -54,6 +55,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/magazine', [MagazineController::class, 'index'])->name('magazine');
     Route::get('/magazine/{slug}', [MagazineController::class, 'show'])->name('magazine.show');
+
+    // Task routes
+    Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
+    Route::get('/tasks/create', [TaskController::class, 'create'])->name('tasks.create');
+    Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+
     Route::view('/settings', 'settings')->name('settings');
 
     Route::post('/push/subscribe', [PushSubscriptionController::class, 'store'])->name('push.subscribe');

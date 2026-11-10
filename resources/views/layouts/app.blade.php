@@ -26,7 +26,7 @@ a{color:inherit;text-decoration:none}
 .top{padding:22px 20px 0;display:flex;align-items:center;gap:12px}
 .top img{width:36px;height:36px;border-radius:9px;object-fit:cover;box-shadow:0 2px 8px rgba(30,58,138,.15)}
 .top span{font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--deep)}
-.signout-btn{background:none;border:0;color:var(--blue);font:inherit;font-size:13px;cursor:pointer;margin-left:auto} /* NEW CSS */
+.signout-btn{background:none;border:0;color:var(--blue);font:inherit;font-size:13px;cursor:pointer;margin-left:auto}
 .wrap{max-width:640px;margin:0 auto;padding:0 20px}
 .eyebrow{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
 h1.page{font-size:28px;letter-spacing:-.01em;color:var(--deep);margin:22px 0 6px}
@@ -80,6 +80,7 @@ nav.tabs span{display:block;font-size:18px;line-height:1.2}
 <nav class="tabs" aria-label="Main">
   <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'on' : '' }}"><span>◐</span>Home</a>
   <a href="{{ route('magazine') }}" class="{{ request()->routeIs('magazine*') ? 'on' : '' }}"><span>▤</span>Magazine</a>
+  <a href="{{ route('tasks.index') }}" class="{{ request()->routeIs('tasks*') ? 'on' : '' }}"><span>✓</span>Tasks</a>
   <a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}"><span>⚙</span>Settings</a>
 </nav>
 @endauth

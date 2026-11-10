@@ -81,4 +81,16 @@ class User extends Authenticatable
     {
         return $this->hasMany(NotificationLog::class);
     }
+
+    // --- NEW RELATIONSHIPS FOR TASKS ---
+
+    public function goals()
+    {
+        return $this->hasMany(Goal::class);
+    }
+
+    public function tasks()
+    {
+        return $this->hasMany(Task::class);
+    }
 }

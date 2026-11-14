@@ -8,6 +8,7 @@ use App\Http\Controllers\DiagnosticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\GoalController;
+use App\Http\Controllers\QuoteController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Models\Article;
 use App\Models\Quote;
@@ -48,11 +49,17 @@ Route::middleware('auth')->group(function () {
 
         $author = $quote?->author;
         $attribution = (! $author || $author === 'WEBSEA') ? 'WEBSEA Original' : $author;
+        $quoteSaved = $quote
+            ? auth()->user()->savedQuotes()->whereKey($quote->id)->exists()
+            : false;
 
         $latest = Article::published()->orderByDesc('published_at')->take(3)->get();
 
-        return view('home', compact('quote', 'attribution', 'latest'));
+        return view('home', compact('quote', 'quoteSaved', 'attribution', 'latest'));
     })->name('home');
+
+    Route::post('/quotes/{quote}/save', [QuoteController::class, 'save'])->name('quotes.save');
+    Route::delete('/quotes/{quote}/save', [QuoteController::class, 'destroy'])->name('quotes.destroy');
 
     Route::get('/magazine', [MagazineController::class, 'index'])->name('magazine');
     Route::get('/magazine/{slug}', [MagazineController::class, 'show'])->name('magazine.show');

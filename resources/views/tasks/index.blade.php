@@ -8,6 +8,8 @@
 .tasks-page .intro{margin:18px 0 22px}
 .tasks-page .eyebrow{margin-bottom:8px}
 .tasks-page h1.page{margin:0;color:var(--deep);font-size:clamp(29px,7vw,36px);font-weight:600;letter-spacing:-.045em}
+.tasks-page .title-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.tasks-page .streak{padding:6px 10px;border:1px solid #f3dfb2;border-radius:999px;background:#fff8e8;color:#94620f;font-size:12px;font-weight:600;white-space:nowrap}
 .tasks-page .sub{margin:7px 0 0;font-size:15px}
 .tasks-page .actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:23px}
 .tasks-page .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;font-size:14px;font-weight:600;transition:transform .16s ease,box-shadow .16s ease}
@@ -58,7 +60,10 @@
 <main class="tasks-page">
     <header class="intro">
         <p class="eyebrow">Make room for what matters</p>
-        <h1 class="page">Your tasks</h1>
+        <div class="title-row">
+            <h1 class="page">Your tasks</h1>
+            <span class="streak" aria-label="{{ $streak }} day streak">🔥 {{ $streak }} day streak</span>
+        </div>
         <p class="sub">A little clarity for everything on your plate.</p>
     </header>
 

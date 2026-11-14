@@ -7,7 +7,12 @@
 .home-page{padding-bottom:12px}
 .home-page .thought{position:relative;margin:28px 0 34px;padding:27px 26px 26px;overflow:hidden;border:1px solid rgba(245,158,11,.22);border-radius:24px;background:linear-gradient(145deg,#fff 8%,#fffdf7 100%);box-shadow:0 14px 36px rgba(30,58,138,.06)}
 .home-page .thought:after{position:absolute;right:-42px;bottom:-74px;width:180px;height:180px;border:1px solid rgba(245,158,11,.17);border-radius:50%;content:""}
-.home-page .eyebrow{margin-bottom:20px}
+.home-page .thought-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.home-page .thought-heading .eyebrow{margin:0}
+.home-page .bookmark-form{flex:none}
+.home-page .bookmark-button{display:grid;width:40px;height:40px;place-items:center;border:1px solid rgba(30,58,138,.12);border-radius:12px;background:#fff;color:var(--deep);cursor:pointer;transition:background .16s ease,color .16s ease,transform .16s ease}
+.home-page .bookmark-button:hover{transform:translateY(-1px);background:#fff8e8;color:#a87916}
+.home-page .bookmark-button svg{width:19px;height:19px}
 .home-page .quote{position:relative;z-index:1;max-width:520px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(25px,6vw,36px);line-height:1.32;letter-spacing:-.025em;color:var(--deep)}
 .home-page .by{position:relative;z-index:1;margin-top:18px;font-size:13px;color:var(--mute)}
 .home-page .by b{margin-right:7px;color:var(--gold);font-weight:600}
@@ -35,7 +40,22 @@
 @section('content')
 <main class="home-page">
     <section class="thought" aria-label="Thought for today">
-        <p class="eyebrow">A moment for today</p>
+        <div class="thought-heading">
+            <p class="eyebrow">A moment for today</p>
+            @if($quote)
+                <form class="bookmark-form" method="POST" action="{{ route($quoteSaved ? 'quotes.destroy' : 'quotes.save', $quote) }}">
+                    @csrf
+                    @if($quoteSaved)
+                        @method('DELETE')
+                    @endif
+                    <button class="bookmark-button" type="submit" aria-label="{{ $quoteSaved ? 'Remove saved quote' : 'Save quote' }}" title="{{ $quoteSaved ? 'Remove saved quote' : 'Save quote' }}">
+                        <svg viewBox="0 0 24 24" fill="{{ $quoteSaved ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z"></path>
+                        </svg>
+                    </button>
+                </form>
+            @endif
+        </div>
         @if($quote)
             <blockquote class="quote">{{ $quote->body }}</blockquote>
             <p class="by"><b>—</b>{{ $attribution }}</p>

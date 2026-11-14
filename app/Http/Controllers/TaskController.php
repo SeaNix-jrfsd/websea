@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Goal;
 use App\Models\Task;
+use App\Models\TaskCompletion;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,6 +15,25 @@ class TaskController extends Controller
     {
         $user = Auth::user();
         $tasks = $user->tasks()->orderBy('due_at')->get();
+
+        $today = now()->toImmutable()->startOfDay();
+        $completionDates = TaskCompletion::query()
+            ->where('user_id', $user->id)
+            ->whereDate('completed_on', '<=', $today->toDateString())
+            ->distinct()
+            ->pluck('completed_on')
+            ->map(fn ($date) => CarbonImmutable::parse($date)->toDateString())
+            ->flip();
+
+        $streakDate = $completionDates->has($today->toDateString())
+            ? $today
+            : $today->subDay();
+        $streak = 0;
+
+        while ($completionDates->has($streakDate->toDateString())) {
+            $streak++;
+            $streakDate = $streakDate->subDay();
+        }
 
         $currentMonth = now()->month;
         $currentYear = now()->year;
@@ -39,7 +60,7 @@ class TaskController extends Controller
             $calendar[$day] = $status;
         }
 
-        return view('tasks.index', compact('tasks', 'calendar', 'currentMonth', 'currentYear'));
+        return view('tasks.index', compact('tasks', 'calendar', 'currentMonth', 'currentYear', 'streak'));
     }
 
     public function create()
